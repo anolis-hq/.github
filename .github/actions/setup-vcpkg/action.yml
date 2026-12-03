@@ -118,18 +118,36 @@ runs:
         git fetch origin "${{ steps.resolve.outputs.commit }}" --depth=1
         git checkout "${{ steps.resolve.outputs.commit }}"
 
+    # The bootstrap downloads the vcpkg tool from a GitHub release, and that
+    # download can fail with HTTP 618, which neither bootstrap script retries
+    # (#192). Both steps try it four times, 5, 15 and 45 s apart; a failed
+    # attempt's partial download is replaced by the next.
     - name: Bootstrap vcpkg (Linux/macOS)
       if: runner.os != 'Windows'
       shell: bash
       run: |
         set -euo pipefail
-        "${{ github.workspace }}/vcpkg/bootstrap-vcpkg.sh" -disableMetrics
+        bash "${{ github.action_path }}/retry.sh" \
+          "${{ github.workspace }}/vcpkg/bootstrap-vcpkg.sh" -disableMetrics
 
     - name: Bootstrap vcpkg (Windows)
       if: runner.os == 'Windows'
       shell: pwsh
       run: |
-        & "${{ github.workspace }}\vcpkg\bootstrap-vcpkg.bat" -disableMetrics
+        $bootstrap = "${{ github.workspace }}\vcpkg\bootstrap-vcpkg.bat"
+        $delays = @(5, 15, 45)
+        for ($attempt = 1; ; $attempt++) {
+          & $bootstrap -disableMetrics
+          $status = $LASTEXITCODE
+          if ($status -eq 0) { break }
+          if ($attempt -gt $delays.Count) {
+            Write-Output "::error::$bootstrap failed on all $attempt attempts (last exit status $status)"
+            exit $status
+          }
+          $delay = $delays[$attempt - 1]
+          Write-Output "::warning::$bootstrap failed (exit status $status), attempt $attempt of $($delays.Count + 1); retrying in ${delay}s"
+          Start-Sleep -Seconds $delay
+        }
 
     - name: Configure environment
       shell: bash

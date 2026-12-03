@@ -41,9 +41,11 @@ runs:
         dest="${HOME}/.local/clang-tools"
         mkdir -p "${dest}/bin"
 
+        # --retry-all-errors: without it curl retries only timeouts and HTTP
+        # 408, 429 and 5xx, and release downloads have failed with HTTP 618 (#192).
         fetch() {  # name  expected-sha512
           local name="$1" sha="$2"
-          curl -fsSL --retry 3 --retry-delay 2 -o "${dest}/bin/${name}" \
+          curl -fsSL --retry 3 --retry-delay 2 --retry-all-errors -o "${dest}/bin/${name}" \
             "https://github.com/${REPO}/releases/download/${TAG}/${name}_linux-amd64"
           echo "${sha}  ${dest}/bin/${name}" | sha512sum -c -
           chmod +x "${dest}/bin/${name}"

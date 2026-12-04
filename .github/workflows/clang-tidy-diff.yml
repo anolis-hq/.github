@@ -95,7 +95,7 @@ jobs:
           python-version: "3.12"
 
       - name: Setup vcpkg
-        uses: anolishq/.github/.github/actions/setup-vcpkg@b11cc3033d90ce17a35fdcffae9bff6388542f6a # v3.1
+        uses: anolishq/.github/.github/actions/setup-vcpkg@eaf8f0fba954b701412486869dee2f2c66f806a2 # v3.2
         # The caller passes the R2 secrets with `secrets: inherit`; without
         # them the job builds without the remote binary cache.
         with:
@@ -107,7 +107,7 @@ jobs:
           r2-write-secret-access-key: ${{ secrets.VCPKG_R2_WRITE_SECRET_ACCESS_KEY }}
 
       - name: Setup pinned clang-tools
-        uses: anolishq/.github/.github/actions/setup-clang-tools@9869a5f4bee7da9c7c1dc9bae033cd0137c4801d # setup-clang-tools
+        uses: anolishq/.github/.github/actions/setup-clang-tools@eaf8f0fba954b701412486869dee2f2c66f806a2 # setup-clang-tools
         with:
           tidy: "true"
 
